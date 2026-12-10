@@ -17,5 +17,8 @@ __pycache__/
 *.bak
 
 # Runtime artifacts (keep local)
-logs/
-traces/
+logs/*
+traces/*
+!logs/.gitkeep
+!logs/runs.jsonl
+!traces/.gitkeep

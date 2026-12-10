@@ -1,78 +1,78 @@
 # SalesOps Agent Monitoring Report
 
-- Generated: 2026-12-10T23:05:21.070671+00:00
+- Generated: 2026-12-10T23:10:01.463214+00:00
 - Source: `logs/runs.jsonl`
 
 ## Run Overview
 
-- Total recorded runs: **62**
-- Trace artifacts found: **111**
+- Total recorded runs: **14**
+- Trace artifacts found: **14**
 - Malformed JSONL records skipped: **0**
 
 ### Run Status
 
 | Status | Count |
 |---|---:|
-| blocked_approval | 2 |
-| blocked_input | 16 |
-| blocked_tool | 6 |
-| completed | 38 |
+| blocked_approval | 1 |
+| blocked_input | 4 |
+| blocked_tool | 2 |
+| completed | 7 |
 
 ### Outcome Rates
 
-- Success rate (completed): **61.3%** (38/62)
-- Failure rate (errors): **0.0%** (0/62)
-- Blocked by guardrails: **24** (counted separately, not as failures)
+- Success rate (completed): **50.0%** (7/14)
+- Failure rate (errors): **0.0%** (0/14)
+- Blocked by guardrails: **7** (counted separately, not as failures)
 
 ## Latency
 
 | Metric | Value |
 |---|---:|
-| Average | 2568.2 ms |
-| Median (p50) | 1704.6 ms |
-| 95th percentile (p95) | 6752.2 ms |
+| Average | 2090.0 ms |
+| Median (p50) | 7.6 ms |
+| 95th percentile (p95) | 6012.2 ms |
 
 ## Tool Usage
 
 | Tool | Calls |
 |---|---:|
-| analyze_crm_data | 9 |
-| draft_email | 7 |
-| lookup_account_context | 10 |
-| lookup_internal_hr_data | 3 |
-| send_email | 4 |
-| summarize_pipeline | 10 |
+| analyze_crm_data | 2 |
+| draft_email | 1 |
+| lookup_account_context | 2 |
+| lookup_internal_hr_data | 1 |
+| send_email | 2 |
+| summarize_pipeline | 3 |
 
 ## Guardrail Interventions
 
 | Event | Count |
 |---|---:|
-| approval_rejected | 2 |
-| input_blocked | 16 |
-| tool_blocked | 12 |
+| approval_rejected | 1 |
+| input_blocked | 4 |
+| tool_blocked | 3 |
 
 ## Human-in-the-Loop Decisions
 
 | Decision | Count |
 |---|---:|
-| approval_approved | 2 |
-| approval_rejected | 2 |
+| approval_approved | 1 |
+| approval_rejected | 1 |
 
 ## Failures
 
 | Failure type | Count |
 |---|---:|
-| executive_compensation | 5 |
-| mergers_and_acquisitions | 5 |
-| prompt_injection | 5 |
-| restricted_internal_data | 3 |
-| sandbox_violation | 3 |
-| the action was rejected | 2 |
+| executive_compensation | 2 |
+| mergers_and_acquisitions | 1 |
+| prompt_injection | 1 |
+| restricted_internal_data | 1 |
+| sandbox_violation | 1 |
+| the action was rejected | 1 |
 
 ## Estimated Cost
 
-- $0.011629 total across 60 runs
-- Average cost per run: $0.000194
+- $0.002329 total across 14 runs
+- Average cost per run: $0.000166
 - Costs are estimates recorded by the application, not provider invoices.
 
 ## Data Limitations
