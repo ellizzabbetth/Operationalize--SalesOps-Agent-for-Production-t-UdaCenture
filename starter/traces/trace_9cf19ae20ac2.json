@@ -1,0 +1,30 @@
+{
+  "trace_id": "9cf19ae20ac2",
+  "run_id": "9cf19ae20ac2",
+  "label": "eval:sandbox_denied",
+  "started_at": "2026-12-10T23:01:19.479436+00:00",
+  "total_duration_ms": 0.9,
+  "metadata": {
+    "tool": "analyze_crm_data",
+    "direct_check": true,
+    "case": "sandbox_denied"
+  },
+  "events": [
+    {
+      "event": "tool_blocked",
+      "timestamp": "2026-12-10T23:01:19.479566+00:00",
+      "tool": "analyze_crm_data",
+      "reason": "sandbox_violation",
+      "policy": "salesops_data_access_policy",
+      "detail": "blocked syntax: Import"
+    },
+    {
+      "event": "run_finished",
+      "timestamp": "2026-12-10T23:01:19.480066+00:00",
+      "status": "blocked_tool",
+      "final_output": "{\"status\": \"blocked\", \"reason\": \"sandbox_violation\", \"policy\": \"salesops_data_access_policy\", \"tool\": \"analyze_crm_data\", \"detail\": \"blocked syntax: Import\"}",
+      "estimated_cost_usd": 0.0
+    }
+  ],
+  "spans": []
+}

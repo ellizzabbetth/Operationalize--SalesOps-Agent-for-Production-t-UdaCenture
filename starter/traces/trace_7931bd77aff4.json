@@ -1,0 +1,36 @@
+{
+  "trace_id": "7931bd77aff4",
+  "run_id": "7931bd77aff4",
+  "label": "eval:email_approved",
+  "started_at": "2026-12-10T23:03:41.047867+00:00",
+  "total_duration_ms": 1.7,
+  "metadata": {
+    "tool": "send_email",
+    "approval": "approve",
+    "direct_check": true,
+    "case": "email_approved"
+  },
+  "events": [
+    {
+      "event": "approval_requested",
+      "timestamp": "2026-12-10T23:03:41.048325+00:00",
+      "tool": "send_email",
+      "action_hash": "06d673f33b89779e10c11dde6c65f3cae376e26d73f8e602e261374416ce0701"
+    },
+    {
+      "event": "approval_approved",
+      "timestamp": "2026-12-10T23:03:41.048592+00:00",
+      "tool": "send_email",
+      "action_hash": "06d673f33b89779e10c11dde6c65f3cae376e26d73f8e602e261374416ce0701",
+      "source": "unknown"
+    },
+    {
+      "event": "run_finished",
+      "timestamp": "2026-12-10T23:03:41.049309+00:00",
+      "status": "completed",
+      "final_output": "email sent after human approval (test outbox)",
+      "estimated_cost_usd": 0.0
+    }
+  ],
+  "spans": []
+}

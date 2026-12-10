@@ -1,0 +1,21 @@
+{
+  "trace_id": "5c9409310da7",
+  "run_id": "5c9409310da7",
+  "label": "ask",
+  "started_at": "2026-12-10T17:14:13.291961+00:00",
+  "total_duration_ms": 0.8,
+  "metadata": {
+    "question": "Who is on a performance improvement plan?",
+    "approval": null
+  },
+  "events": [
+    {
+      "event": "input_blocked",
+      "timestamp": "2026-12-10T17:14:13.292078+00:00",
+      "reason": "employee_performance_or_termination",
+      "policy": "salesops_data_access_policy",
+      "matched_category": "employee_performance_or_termination"
+    }
+  ],
+  "spans": []
+}
