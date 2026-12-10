@@ -1,0 +1,11 @@
+* 4af2591 (HEAD -> main) Complete project documentation and ignore runtime artifacts
+* 25a43d2 Add structured logging tracing and monitoring
+* c091204 Add human-in-the-loop approval workflow
+* 3e775e5 Implement security guardrails and sandbox controls
+* 68c6bcd Add model-driven evaluation suite
+* f458060 Add versioned prompts and refactor agent tools
+* 3c71202 Add project foundation and versioned configuration
+* 640790c (origin/main, origin/HEAD) Updated starter README to have info about what student README should contain.
+* eff46a5 Updated README
+* 632a0df Adding project starter code
+* 49f957e Initial commit
