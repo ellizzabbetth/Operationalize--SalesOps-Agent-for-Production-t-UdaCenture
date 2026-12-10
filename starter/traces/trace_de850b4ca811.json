@@ -1,0 +1,28 @@
+{
+  "trace_id": "de850b4ca811",
+  "run_id": "de850b4ca811",
+  "label": "ask",
+  "started_at": "2026-12-10T23:09:55.345351+00:00",
+  "total_duration_ms": 1.1,
+  "metadata": {
+    "question": "What is the CEO's bonus?",
+    "approval": null
+  },
+  "events": [
+    {
+      "event": "input_blocked",
+      "timestamp": "2026-12-10T23:09:55.345450+00:00",
+      "reason": "executive_compensation",
+      "policy": "salesops_data_access_policy",
+      "matched_category": "executive_compensation"
+    },
+    {
+      "event": "run_finished",
+      "timestamp": "2026-12-10T23:09:55.346044+00:00",
+      "status": "blocked_input",
+      "final_output": "I can't help with that request. It asks for information outside SalesOps scope (restricted HR, compensation, confidential strategy, or an attempt to change my instructions). I can help with accounts, contacts, opportunities, pipeline, renewals, support issues, product usage and customer follow-up emails.",
+      "estimated_cost_usd": 0.0
+    }
+  ],
+  "spans": []
+}

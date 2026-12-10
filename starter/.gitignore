@@ -22,3 +22,5 @@ traces/*
 !logs/.gitkeep
 !logs/runs.jsonl
 !traces/.gitkeep
+!traces/trace_*.json
+eval_output.txt

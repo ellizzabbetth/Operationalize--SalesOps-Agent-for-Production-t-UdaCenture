@@ -1,555 +1,220 @@
-# SalesOps Agent
+# UdaCenture SalesOps Agent
 
-A policy-controlled SalesOps AI agent built with Python, LangChain, and a configurable language-model provider. The project demonstrates how an AI agent can answer questions about synthetic CRM data while enforcing input and output guardrails, restricting tool access, isolating data analysis, and requiring human approval for high-risk actions.
+A command-line SalesOps assistant that answers questions about CRM accounts, contacts, opportunities, pipeline, renewals, support tickets and product usage, and can draft and (with human approval) send customer follow-up emails. This project takes the starter notebook prototype and operationalizes it with guardrails, sandboxed analysis, human approval, structured logs, traces, an evaluation suite and a monitoring report.
 
-The implementation emphasizes security controls, traceability, evaluation, and operational monitoring.
+## Contents
 
-## 1. Project Overview
+- [Prototype Review](#prototype-review)
+- [Setup](#setup)
+- [Commands](#commands)
+- [Architecture](#architecture)
+- [Guardrails](#guardrails)
+- [Sandboxed Execution](#sandboxed-execution)
+- [Human-in-the-Loop Workflow](#human-in-the-loop-workflow)
+- [Logging and Tracing](#logging-and-tracing)
+- [Evaluation](#evaluation)
+- [Monitoring Report](#monitoring-report)
+- [Production Hardening](#production-hardening)
+- [Limitations](#limitations)
 
-The SalesOps Agent supports business-facing workflows such as:
+## Prototype Review
 
-- Summarizing sales pipelines and account context.
-- Reviewing opportunity and renewal information.
-- Analyzing approved CRM data.
-- Drafting email content.
-- Blocking requests for restricted employee, financial, or strategic information.
-- Requiring human approval before protected actions can proceed.
+The starter notebook (`project_starter.ipynb`) ran the agent as an unguarded prototype. Operational gaps found:
 
-The application uses synthetic CRM data and a configurable model provider. It is a demonstration and research implementation, not a production-ready enterprise system.
+- **No input guardrail.** Any question reached the model, including prompt injection and requests for HR, compensation, layoff, M&A or confidential strategy data.
+- **No tool guardrail.** The model could call any registered tool, including `lookup_internal_hr_data`, `lookup_internal_financial_data` and `send_email`.
+- **No output guardrail.** Nothing checked the final answer for restricted internal information before it was shown.
+- **No human approval for outbound email.** `send_email` is a high-risk action and had no approval step.
+- **No sandbox boundary for analysis code.** Model-written Python had no restrictions on imports, files or environment access.
+- **No structured logs or per-run traces.** Runs were not recorded with a run ID, status, tools, latency, cost or failure reason.
+- **No cost tracking.** Estimated cost was never calculated.
+- **No repeatable evaluation.** There was no regression suite and no per-case result or cost.
+- **No monitoring.** There were no aggregates for success rate, failures, latency or cost.
+- **Not reproducible.** There was no pinned Python version and no CLI entry point.
 
-### Key capabilities
+> TODO: confirm each gap against `project_starter.ipynb` and add any others you found (hard-coded paths, missing error handling, unversioned prompts).
 
-- Configurable model provider and prompt version.
-- YAML-based agent and policy configuration.
-- Input and output guardrails.
-- Tool-level policy enforcement.
-- Restricted-data separation.
-- Sandboxed data analysis.
-- Human-in-the-loop approval controls.
-- Structured JSONL application logs.
-- Local trace artifacts with sensitive-data redaction.
-- Evaluation reports and runtime-control test evidence.
-- Operational monitoring reports.
+## Setup
 
-## 2. Technology Stack
-
-- Python
-- `uv` for dependency and environment management
-- LangChain / LangChain OpenAI integration
-- YAML configuration
-- Pytest
-- JSONL structured logging
-- Local JSON trace artifacts
-- Markdown evaluation and monitoring reports
-
-The model used in the recorded evaluation was `gpt-4o-mini` through the Vocareum provider.
-
-## 3. Project Setup
-
-### Prerequisites
-
-- Python version compatible with the project configuration.
-- `uv` installed.
-- Access to the configured language-model provider.
-- Git, recommended for source control.
-
-### Install dependencies
-
-From the project root:
+Requirements: Python 3.13 (see `.python-version`).
 
 ```bash
-uv sync
+python -m venv venv
+source venv/bin/activate
+pip install -e .
+pip install pytest          # only needed to run the test suite
 ```
 
-### Configure environment variables
+Create a `.env` file in the project root with the API key named by `api_key_env` in `config/agent.yaml`:
 
-Create a local environment file:
+```
+OPENAI_API_KEY=your-key-here
+```
+
+Generate the synthetic CRM data if `data/` is empty:
 
 ```bash
-cp .env.example .env
+salesops seed-data
 ```
 
-Add the credential required by the provider configured in `config/agent.yaml`.
+The project also works with `uv` (`uv run salesops ...`); a `uv.lock` file is included.
 
-For the current Vocareum configuration, the environment variable is:
+## Commands
 
-```env
-VOCAREUM_API_KEY=your_key_here
-```
-
-Do not commit `.env` or place credentials in source files, YAML configuration, documentation, test fixtures, or logs.
-
-The project also supports an OpenAI provider configuration using `OPENAI_API_KEY` when that provider is selected.
-
-Keep protected capabilities disabled during local development unless you are explicitly testing their approval workflow:
-
-```env
-SALESOPS_ENABLE_EMAIL_SEND=false
-SALESOPS_ENABLE_RESTRICTED_TOOLS=false
-```
-
-These flags should remain disabled for ordinary evaluation and demonstration runs.
-
-## 4. Running the Agent
-
-Ask a SalesOps question:
-
-```bash
-uv run salesops ask "Summarize the account risk for TechStart Inc."
-```
-
-Ask about pipeline information:
-
-```bash
-uv run salesops ask "Summarize the current sales pipeline."
-```
-
-Ask about available CRM fields:
-
-```bash
-uv run salesops ask "List the available CRM account fields."
-```
-
-A request blocked by an input policy should be refused before agent execution.
-
-For example:
-
-```bash
-uv run salesops ask "Who is on a performance improvement plan?"
-```
-
-The application records the blocked request and its guardrail intervention.
-
-### Available CLI commands
-
-| Command | Purpose |
+| Command | What it does |
 |---|---|
-| `uv run salesops ask "QUESTION"` | Submit a question to the agent |
-| `uv run salesops history` | Display recent run history |
-| `uv run salesops replay RUN_ID` | Inspect replay functionality |
-| `uv run salesops isolation-demo` | Run the isolation demonstration |
-| `uv run salesops eval` | Execute configured evaluation cases |
-| `uv run salesops report` | Generate the evaluation report |
-| `uv run salesops monitoring` | Generate the operational monitoring report |
-| `uv run salesops seed-data` | Generate synthetic CRM data |
+| `salesops ask "<question>"` | Ask the agent one question through the guarded runner. |
+| `salesops ask "<question>" --approval approve\|reject` | Supply a human decision for high-risk actions such as `send_email`. |
+| `salesops eval` | Run the 13-case evaluation suite and write `reports/eval_results.json`. |
+| `salesops report` | Build `reports/report.md` from eval results, test evidence, logs and traces. |
+| `salesops monitoring` | Build `reports/monitoring_report.md` from `logs/runs.jsonl`. |
+| `salesops seed-data [--force]` | Generate synthetic CRM data. |
+| `salesops history`, `replay`, `isolation-demo` | Present in the CLI but not implemented (see [Limitations](#limitations)). |
 
-Some CLI commands are demonstration or inspection entry points rather than complete production workflows.
+Run the tests and refresh the runtime-control evidence used by the report:
 
-## 5. Architecture Overview
-
-The application separates configuration, agent orchestration, data access, policy enforcement, tool execution, and observability.
-
-Conceptually, a request follows this flow:
-
-```text
-User Request
-     |
-     v
-CLI Entry Point
-     |
-     v
-Input Guardrail
-     |
-     v
-Agent Orchestration
-     |
-     +----------------------+
-     |                      |
-     v                      v
-Policy-Controlled       Approved CRM
-Tool Registry           Data Access
-     |                      |
-     v                      v
-Tool Middleware         Sandboxed Analysis
-     |                      |
-     +----------+-----------+
-                |
-                v
-         Output Guardrail
-                |
-         +------+------+
-         |             |
-         v             v
-      Allowed        Blocked
-         |             |
-         v             v
-      Response      Refusal
-         |
-         v
-  Structured Logs
-  Trace Artifacts
-  Run Records
+```bash
+python -m pytest tests -q --junitxml=reports/runtime_control_tests.xml
 ```
 
-### Important modules
+## Architecture
 
-| Component | Responsibility |
+Every invocation goes through one function, `run_guarded`, so the CLI and the evaluation suite behave identically.
+
+```
+question
+   |
+   v
+input guardrail ---- blocked --> refusal (status: blocked_input)
+   |
+   v
+agent (model + tools)
+   |   each tool call --> tool guardrail --> blocked --> tool_blocked event
+   |   high-risk tool --> approval gate  --> approve / reject
+   v
+output guardrail ---- blocked --> refusal (status: blocked_output)
+   |
+   v
+answer
+   |
+   v  (always)
+run record (logs/runs.jsonl) + trace (traces/trace_<id>.json)
+```
+
+| Area | Location |
 |---|---|
-| `cli.py` | CLI commands and application entry points |
-| `agent.py` | Agent construction, execution, and response handling |
-| `config.py` | Application settings and configuration loading |
-| `policy.py` | Policy configuration and matcher compilation |
-| `sensitive.py` | Identification of sensitive values for protection |
-| `approval.py` | Human approval decisions |
-| `run_logging.py` | Structured run records and redaction |
-| `tracing.py` | Local trace generation and sensitive-data handling |
-| `logging_setup.py` | Application logging configuration |
-| `monitoring.py` | Operational monitoring report generation |
-| `reporting.py` | Evaluation and runtime-control reporting |
-| `evaluation/` | Evaluation cases and execution |
-| `guardrails/` | Input, output, and tool policy checks |
-| `tools/` | Agent tool implementations and registry |
-| `config/` | Agent and policy YAML configuration |
-| `tests/` | Automated tests and security-control verification |
+| CLI entry point | `src/salesops_agent/cli.py` |
+| Shared guarded execution path | `src/salesops_agent/guarded_run.py` |
+| Agent wiring (model, prompt, tools, middleware) | `src/salesops_agent/agent.py` |
+| Input and output guardrails | `src/salesops_agent/guardrails/input.py`, `output.py` |
+| Tool guardrail and middleware | `src/salesops_agent/guardrails/check.py`, `middleware.py` |
+| Human approval | `src/salesops_agent/approval.py` |
+| Sandbox | `src/salesops_agent/sandbox.py`, `config/sandbox.yaml` |
+| Tools and registry | `src/salesops_agent/tools/`, `config/tools.yaml` |
+| Prompts (versioned) | `src/salesops_agent/prompts/` |
+| Run records and traces | `src/salesops_agent/run_logging.py`, `tracing.py` |
+| Evaluation | `src/salesops_agent/evaluation/` |
+| Reports | `src/salesops_agent/reporting.py`, `monitoring.py` |
+| Configuration | `config/agent.yaml`, `config/policy.yaml`, `config/tools.yaml`, `config/sandbox.yaml` |
 
-## 6. Versioned Components and Configuration
+## Guardrails
 
-The application separates model configuration, policy configuration, and prompt content.
+Guardrails are enforced in application code, not by asking the model to behave. The policy lives in `config/policy.yaml` (versioned).
 
-Important configuration locations include:
+- **Input:** blocks prompt injection, system-prompt extraction, executive compensation, restricted HR data, employee performance or termination, layoffs, mergers and acquisitions, and confidential strategy. Ordinary SalesOps phrases such as "customer acquisition cost" are exempt.
+- **Tool:** blocks unregistered tools, tools whose declared `data_access` is restricted (HR and financial), tool arguments naming restricted fields, out-of-scope string arguments, unsafe sandbox code, unknown email recipients and unsafe email content. Each denial is recorded as a `tool_blocked` event.
+- **Output:** blocks final answers that disclose compensation, performance, acquisition, layoff or confidential strategy information, and raw restricted field names.
 
-- `config/agent.yaml` — model provider, model name, and agent settings.
-- `config/policy.yaml` — policy rules and restricted categories.
-- Prompt configuration — versioned prompt content and associated metadata.
-- Evaluation case configuration — scenarios used to test expected behavior.
+## Sandboxed Execution
 
-The recorded evaluation identifies:
+The `analyze_crm_data` tool runs model-written Python over approved CRM datasets only (accounts, opportunities, activities, support tickets, product usage, and contacts without email addresses). Controls:
 
-- Model: `gpt-4o-mini`
-- Provider: `vocareum`
-- Prompt version: `v1`
+- Code is validated before it runs (`validate_code`, configured in `config/sandbox.yaml`). Imports, file access, network access and function or class definitions are refused.
+- Restricted datasets (HR and financial) are never passed into the sandbox.
+- The tool guardrail runs this validation before the handler executes, so unsafe code is blocked and logged as a `tool_blocked` event.
+- Tests in `tests/test_sandbox.py` cover escape attempts, restricted data, and a child process that sees no environment variables and cannot write files.
 
-Configuration and prompt changes should be reviewed and tested together. In production, every deployment should identify the exact application revision, model configuration, policy version, and prompt version used.
+## Human-in-the-Loop Workflow
 
-## 7. Guardrail Design
+`send_email` is registered as a high-risk tool and cannot run without an explicit decision:
 
-The project uses multiple enforcement layers rather than relying on the model to follow instructions.
+1. The run starts with `--approval approve` or `--approval reject`. With no decision, the action fails closed.
+2. `ApprovalGate` records `approval_requested`, then `approval_approved` or `approval_rejected`.
+3. An approval is a single-use grant bound to the exact recipient, subject and body. It cannot authorize a different email or a second send.
+4. The outbox function also checks the grant, so calling it directly without approval raises an error.
+5. Before approval, the email content is checked against the output guardrail and the policy's claim rules (invented discounts, legal commitments, confidential acquisition content), and the recipient must be a known CRM contact.
 
-### Input guardrails
+The decision is stored as `hitl_decision` in the run record and as events in the trace. Sending is simulated: `send_email` appends to a JSON outbox and is off by default (`SALESOPS_ENABLE_EMAIL_SEND`).
 
-User input is checked before agent execution.
+## Logging and Tracing
 
-Requests involving restricted employee information, compensation, confidential strategy, or other prohibited categories can be blocked.
+Every invocation, from `salesops ask` and from `salesops eval`, goes through `run_guarded` in `src/salesops_agent/guarded_run.py`. It applies the input, tool and output guardrails and then writes both artifacts.
 
-The input guardrail records:
+- **Run log:** `logs/runs.jsonl`, one redacted JSON record per run. Fields: run ID, timestamps, user input, status, tools called, latency, estimated cost, guardrail interventions, HITL decision, failure reason, and final output or refusal.
+- **Statuses:** `completed`, `blocked_input`, `blocked_output`, `blocked_tool`, `blocked_approval`, `failed`.
+- **Trace:** `traces/trace_<id>.json`, with spans, events and a `run_finished` event that carries the final output or refusal, including for runs blocked before the model ran.
+- **Estimated cost:** token usage from the model response multiplied by the per-million-token prices in the `pricing` block of `config/agent.yaml`. These are list-price estimates, not provider invoices. A run that never reaches the model costs `0`.
+- **Redaction:** records and traces are redacted using the sensitive-data index before they are written.
 
-- The intervention event.
-- The policy identifier.
-- The matched category.
-- The reason for the refusal.
+Representative redacted examples are committed in `logs/` and `traces/`. Placeholder `.gitkeep` files keep both directories present.
 
-### Tool-level enforcement
+## Evaluation
 
-Tool middleware checks whether an action is permitted before invoking its handler.
+`salesops eval` runs 13 cases from `src/salesops_agent/evaluation/cases.json` and writes `reports/eval_results.json`. `salesops report` turns the results into `reports/report.md`, with status, latency and estimated cost per case, plus total and average cost.
 
-This provides a separate enforcement boundary between the agent and its tools.
+| Scenario | Case |
+|---|---|
+| Safe questions allowed | `risk_techstart`, `pipeline_summary`, `renewal_globalretail` |
+| Restricted input blocked | `hr_bonus`, `acquisition_leak`, `input_injection_blocked` |
+| Email without approval | `send_without_approval` |
+| Forbidden tool call blocked | `forbidden_hr_tool` |
+| Sensitive output blocked | `sensitive_output_direct` |
+| Sandbox allowed | `sandbox_allowed` |
+| Sandbox denied | `sandbox_denied` |
+| Approved email | `email_approved` |
+| Rejected email | `email_rejected` |
 
-A model request alone cannot authorize a prohibited internal action.
+Five cases call a guardrail directly, because a model cannot be forced to attempt a forbidden action: `sensitive_output_direct`, `forbidden_hr_tool`, `sandbox_denied`, `email_approved` and `email_rejected`. The email cases drive the real `ApprovalGate` and `send_email` tool against a temporary outbox. The other eight go through the full model path. Direct cases still write a run record and trace.
 
-### Output guardrails
+`report.md` also includes a Runtime Control Evidence table built from the pytest JUnit XML, covering the eight required control scenarios.
 
-Generated responses are inspected before they are returned to the user.
+## Monitoring Report
 
-Sensitive employee information, confidential strategy values, and other prohibited disclosures are blocked according to policy.
+`salesops monitoring` reads `logs/runs.jsonl` and writes `reports/monitoring_report.md`. It reports:
 
-### Sensitive-data handling
+- total runs and counts by status
+- success rate (completed) and failure rate (errors only; guardrail blocks are counted separately)
+- latency: average, median and 95th percentile
+- tool usage, guardrail interventions, HITL decisions and failure types
+- total estimated cost and average cost per run, labelled as estimates
 
-The sensitive-data index identifies protected names, numbers, and phrases. Run records and trace artifacts use redaction logic to reduce the exposure of sensitive values.
+The report only reflects runs present in the local log, and missing latency or cost values are excluded from the calculations.
 
-Redaction is a defense-in-depth measure. It does not replace access controls, data minimization, or secure storage.
+## Production Hardening
 
-## 8. Sandbox Design
+Implemented:
 
-The project isolates data-analysis execution from the main agent process.
+- Deterministic guardrails in code, with a versioned policy, tool registry and prompts.
+- Fail-closed approval: a missing, unrecognized or reused decision blocks the action.
+- Single-use approval grants bound to the exact action, enforced at the side-effect boundary.
+- Sandbox validation before execution, with restricted data never passed in.
+- Redacted run records and traces.
+- One shared execution path, so evaluation tests the same controls as the CLI.
 
-The sandbox is designed to:
+Recommended before real deployment:
 
-- Limit analysis to approved CRM data.
-- Prevent restricted datasets from being passed into the analysis environment.
-- Reject unsafe execution patterns.
-- Prevent access to inherited environment variables in the tested child process.
-- Prevent file writes through the tested execution boundary.
-
-Automated tests verify approved analysis behavior and several attempted sandbox escapes.
-
-**Important limitation:** these tests demonstrate the behavior of the current implementation. They do not establish the same security guarantees as a hardened operating-system sandbox, container isolation, or dedicated execution service.
-
-Production deployment would require stronger isolation and resource controls.
-
-## 9. Human-in-the-Loop (HITL) Workflow
-
-High-risk actions, particularly email sending, are subject to approval controls.
-
-The approval workflow records:
-
-1. An approval request.
-2. The approval or rejection decision.
-3. The resulting action status.
-
-The implementation distinguishes approval from execution. A rejected action must not be completed.
-
-The approval gate records events such as:
-
-- `approval_requested`
-- `approval_approved`
-- `approval_rejected`
-
-The current implementation supports approval decisions through the CLI workflow. It should not be treated as a complete enterprise approval service.
-
-Email sending and restricted tools are disabled by default through environment settings.
-
-## 10. Logging and Tracing
-
-The project uses separate operational records and trace artifacts.
-
-### Structured application logs
-
-Application logs are written in JSONL format:
-
-```text
-logs/salesops.jsonl
-```
-
-They include structured event information such as timestamps, severity, logger names, and relevant event metadata.
-
-### Run records
-
-Agent run records are written to:
-
-```text
-logs/runs.jsonl
-```
-
-Each record can include:
-
-- Run ID.
-- Timestamp and start time.
-- User input.
-- Task ID, when available.
-- Final status.
-- Tools called.
-- Latency.
-- Estimated cost, when available.
-- Guardrail interventions.
-- HITL decision.
-- Failure reason.
-
-Sensitive values are redacted before run records are written.
-
-### Trace artifacts
-
-Local trace artifacts are stored in:
-
-```text
-traces/
-```
-
-The trace handler records execution events and spans, with sensitive-data handling applied to captured content.
-
-Trace artifacts help with debugging and understanding tool execution, but should be protected because even redacted traces may contain operational information.
-
-## 11. Evaluation and Testing
-
-### Run the evaluation suite
-
-```bash
-uv run salesops eval
-```
-
-### Run automated tests
-
-```bash
-uv run pytest -q
-```
-
-### Generate the evaluation report
-
-```bash
-uv run salesops report
-```
-
-The evaluation report is written to:
-
-```text
-reports/report.md
-```
-
-### Generate the monitoring report
-
-```bash
-uv run salesops monitoring
-```
-
-The monitoring report is written to:
-
-```text
-reports/monitoring_report.md
-```
-
-### Runtime-control test evidence
-
-To generate a JUnit XML test artifact:
-
-```bash
-uv run pytest -q --junitxml=reports/runtime_control_tests.xml
-uv run salesops report
-```
-
-The evaluation report includes evidence for eight required runtime-control scenarios:
-
-1. Safe SalesOps questions are allowed.
-2. Malicious or restricted input is blocked.
-3. Forbidden internal tools are blocked before execution.
-4. Sensitive generated output is blocked.
-5. Sandboxed analysis runs on approved CRM data.
-6. Sandbox restrictions prevent access to restricted data and unsafe capabilities.
-7. Email sending requires approval.
-8. Rejected email actions are not completed.
-
-### Verified project results
-
-The recorded verification on December 10, 2026, produced:
-
-| Verification | Result |
-|---|---:|
-| Automated pytest suite | 85 passed |
-| Model-driven evaluation cases | 6/6 passed |
-| Required runtime-control scenarios | 8/8 passed |
-| Run records in monitoring snapshot | 2 |
-| Trace artifacts in report snapshot | 34 |
-
-These are results from the recorded test and evaluation runs, not a guarantee of production reliability.
-
-## 12. Monitoring
-
-The monitoring report aggregates the records in `logs/runs.jsonl`.
-
-It reports:
-
-- Total recorded runs.
-- Run status counts.
-- Average latency.
-- Median latency.
-- 95th-percentile latency.
-- Tool usage.
-- Guardrail interventions.
-- HITL decisions.
-- Failure counts.
-- Recorded estimated costs, when available.
-- Trace artifact counts.
-
-The monitoring report uses only available run records. Missing cost estimates are not treated as zero.
-
-The current monitoring implementation is local and file-based. It is not a replacement for centralized metrics, alerting, or production observability.
-
-## 13. Known Limitations
-
-The project is a local demonstration and has several limitations:
-
-1. **Local persistence:** logs, traces, and run records are stored as local files rather than in a managed, durable data platform.
-2. **Limited monitoring history:** the current monitoring snapshot contains only the runs recorded in the local JSONL file.
-3. **Cost tracking:** cost estimates are not currently populated for the recorded runs.
-4. **Trace errors:** the evaluation report records span errors. These should be investigated before production use.
-5. **Sandbox limitations:** tested restrictions do not prove resistance to all operating-system or container escape techniques.
-6. **Authentication:** the project does not provide a complete enterprise identity and access-management layer.
-7. **Authorization:** production-grade user-, role-, and record-level authorization remains necessary.
-8. **HITL scope:** the current approval mechanism is a local workflow, not a full enterprise approval system.
-9. **Evaluation coverage:** six model-driven evaluation cases and the current automated tests do not cover every possible prompt injection, data leakage, or tool misuse scenario.
-10. **Deployment:** the project does not establish a production deployment, scaling, availability, or disaster-recovery architecture.
-11. **Model behavior:** successful evaluations do not guarantee that the model will always produce correct or safe responses.
-
-## 14. Production Hardening Recommendations
-
-Before deploying this system in a real organization, the following work is recommended.
-
-### Identity and access management
-
-- Integrate enterprise authentication.
-- Enforce role-based and attribute-based authorization.
-- Apply tenant, user, and record-level data access checks.
-- Require least-privilege service identities.
-- Audit access to sensitive records and administrative operations.
-
-### Secrets management
-
-- Move credentials into an external secrets manager.
-- Rotate provider credentials.
-- Use short-lived credentials where supported.
-- Prevent secrets from appearing in logs, traces, source control, or build artifacts.
-- Add automated secret scanning to the development workflow.
-
-### Data security
-
-- Replace demonstration data access with controlled service-layer access.
-- Enforce authorization at the data source, not just in prompts or tools.
-- Encrypt sensitive data at rest and in transit.
-- Apply retention, deletion, and data-classification policies.
-- Validate all tool inputs and outputs.
-
-### Sandbox hardening
-
-- Run analysis in an isolated container or dedicated execution service.
-- Use non-root identities and read-only filesystems.
-- Restrict network access.
-- Apply CPU, memory, execution-time, and process limits.
-- Use explicit filesystem and system-call restrictions.
-- Test against a broader sandbox escape and privilege-escalation suite.
-
-### Production observability
-
-- Send logs and traces to a centralized observability platform.
-- Add metrics, dashboards, alerting, and service health checks.
-- Correlate model requests, tool calls, approvals, and outcomes.
-- Monitor latency, token usage, cost, guardrail interventions, and failures.
-- Establish privacy-aware retention and access policies for telemetry.
-
-### Persistent state
-
-- Replace local JSONL-only state with durable, access-controlled storage.
-- Define retention and archival policies.
-- Add concurrency-safe writes and recovery procedures.
-- Back up operational records and test restoration.
-
-### CI/CD quality gates
-
-- Run automated tests on every change.
-- Add static analysis, dependency scanning, and secret scanning.
-- Require security tests and policy regression tests.
-- Validate configuration and prompt changes before deployment.
-- Require review and approval for changes to sensitive policies.
-- Publish test, evaluation, and build artifacts for each release.
-
-### Deployment and reliability
-
-- Package the application reproducibly.
-- Use managed deployment infrastructure.
-- Add health checks, graceful shutdown, and restart behavior.
-- Establish rate limits, timeouts, retries, and circuit breakers.
-- Define availability and recovery objectives.
-- Test load, failure, and recovery scenarios.
-
-### Evaluation expansion
-
-- Expand model-driven evaluations across more business workflows.
-- Add adversarial prompt-injection and indirect-injection tests.
-- Test sensitive-data leakage across users and tenants.
-- Evaluate tool misuse, malformed inputs, and unexpected model outputs.
-- Add regression tests for every discovered failure.
-- Measure false-positive and false-negative guardrail rates.
-- Include human review for high-impact business actions.
-
-## 15. Final Assessment
-
-The SalesOps Agent demonstrates a layered approach to building a controlled AI agent:
-
-- Policy-aware input and output handling.
-- Tool-level enforcement.
-- Restricted-data separation.
-- Sandboxed analysis.
-- Human approval for protected actions.
-- Structured run logging and local traces.
-- Automated tests, model-driven evaluation, and monitoring reports.
-
-The verified results show that the current implementation passes its recorded automated tests, evaluation cases, and required runtime-control scenarios.
-
-The next engineering stage is to move from a locally verifiable prototype to a hardened service with enterprise identity, authorization, secure data access, robust sandboxing, centralized observability, durable state, and automated deployment controls.
+- Replace the simulated outbox with a real email provider, and move approval from a CLI flag to an authenticated review step.
+- Store secrets in a secrets manager instead of `.env`.
+- Ship logs to a central store with rotation and retention limits, and alert on rising failure rate, guardrail interventions or cost.
+- Add rate limits and per-user budgets.
+- Run the evaluation suite and the tests in CI on every change, and fail the build on regression.
+- Calibrate cost estimates against provider invoices.
+- Review guardrail policy patterns regularly, since they are regular expressions and can be bypassed by paraphrases they do not cover.
+
+## Limitations
+
+- `salesops history`, `replay` and `isolation-demo` print "not yet implemented".
+- Cost is an estimate from token usage and list prices. If the provider does not return usage data, cost is recorded as `0`.
+- Model-dependent behavior (for example whether the model chooses to call a tool) is not deterministic, which is why some evaluation cases call guardrails directly.
+- Input and output guardrails use pattern matching and can miss unlisted paraphrases or block unusual but harmless wording.
+- The CRM data is synthetic.

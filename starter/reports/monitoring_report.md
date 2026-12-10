@@ -1,6 +1,6 @@
 # SalesOps Agent Monitoring Report
 
-- Generated: 2026-12-10T23:10:01.463214+00:00
+- Generated: 2026-12-10T23:20:02.374826+00:00
 - Source: `logs/runs.jsonl`
 
 ## Run Overview
