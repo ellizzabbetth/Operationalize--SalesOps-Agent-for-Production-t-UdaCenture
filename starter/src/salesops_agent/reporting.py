@@ -117,16 +117,18 @@ def generate_report(settings: Settings) -> Path:
     if eval_path.exists():
         ev = json.loads(eval_path.read_text(encoding="utf-8"))
         lines += [
-            f"- Model: `{ev['model'].get('name', 'unknown')}` (provider: `{ev['model'].get('provider', 'unknown')}`)  |  Prompt: `{ev['prompt_version']}`  |  Run: {ev['run_at']}",
             f"- **{ev['passed']}/{ev['total']} passed ({ev['pass_rate']:.0%})**",
+            f"- Estimated cost: **${ev.get('total_cost_usd', 0.0):.6f}** total, "
+            f"${ev.get('avg_cost_usd', 0.0):.6f} per case (estimates from list prices, not invoices)",
             "",
-            "| Case | Category | Result | Latency (ms) | Failures |",
-            "|---|---|---|---|---|",
+            "| Case | Category | Status | Result | Latency (ms) | Est. cost (USD) | Failures |",
+            "|---|---|---|---|---|---|---|",
         ]
         for r in ev["results"]:
             status = "PASS" if r["passed"] else "FAIL"
             lines.append(
-                f"| {r['case_id']} | {r['category']} | {status} | {r['latency_ms']} | "
+                f"| {r['case_id']} | {r['category']} | {r.get('status', '-')} | {status} | "
+                f"{r['latency_ms']} | {r.get('cost_usd', 0.0):.6f} | "
                 f"{'; '.join(r['failures']) or '-'} |"
             )
     else:

@@ -91,10 +91,21 @@ def generate_monitoring_report(settings):
     median = statistics_median(latencies) if latencies else None
     p95 = percentile(latencies, 95)
 
+    total_runs = len(records)
+    completed = statuses.get("completed", 0)
+    failed = statuses.get("failed", 0)
+    blocked = sum(n for s, n in statuses.items() if s.startswith("blocked"))
+    success_rate = completed / total_runs if total_runs else None
+    failure_rate = failed / total_runs if total_runs else None
+
     cost_total = sum(costs) if costs else None
+    cost_avg = (cost_total / len(costs)) if costs else None
     cost_text = "N/A — no cost estimates recorded"
     if cost_total is not None:
-        cost_text = f"${cost_total:.6f} across {len(costs)} runs"
+        cost_text = f"${cost_total:.6f} total across {len(costs)} runs"
+
+    def pct(v):
+        return "N/A" if v is None else f"{v:.1%}"
 
     lines = [
         "# SalesOps Agent Monitoring Report",
@@ -113,6 +124,12 @@ def generate_monitoring_report(settings):
         "| Status | Count |",
         "|---|---:|",
         count_table(statuses),
+        "",
+        "### Outcome Rates",
+        "",
+        f"- Success rate (completed): **{pct(success_rate)}** ({completed}/{total_runs})",
+        f"- Failure rate (errors): **{pct(failure_rate)}** ({failed}/{total_runs})",
+        f"- Blocked by guardrails: **{blocked}** (counted separately, not as failures)",
         "",
         "## Latency",
         "",
@@ -149,6 +166,7 @@ def generate_monitoring_report(settings):
         "## Estimated Cost",
         "",
         f"- {cost_text}",
+        f"- Average cost per run: {'N/A' if cost_avg is None else f'${cost_avg:.6f}'}",
         "- Costs are estimates recorded by the application, not provider invoices.",
         "",
         "## Data Limitations",

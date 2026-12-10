@@ -24,6 +24,7 @@ def create_salesops_agent(
     settings: Settings,
     store: CRMDataStore | None = None,
     approval_gate: ApprovalGate | None = None,
+    event_recorder=None,
 ):
     """Create the agent with tool guardrails and approval gates."""
 
@@ -57,7 +58,7 @@ def create_salesops_agent(
         sandbox=SandboxConfig(),
     )
 
-    middleware = ToolGuardrailMiddleware(tool_context)
+    middleware = ToolGuardrailMiddleware(tool_context, event_recorder=event_recorder)
 
     llm = ChatOpenAI(
         model=settings.model.name,

@@ -95,6 +95,7 @@ def make_run_record(
     guardrail_interventions: list[dict[str, Any]] | None = None,
     hitl_decision: str | None = None,
     failure_reason: str | None = None,
+    final_output: str | None = None,
     sensitive: Any = None,
 ) -> dict[str, Any]:
     """Build a consistently shaped, redacted run record."""
@@ -112,6 +113,7 @@ def make_run_record(
             "guardrail_interventions": guardrail_interventions or [],
             "hitl_decision": hitl_decision,
             "failure_reason": failure_reason,
+            "final_output": final_output,
         },
         sensitive,
     )

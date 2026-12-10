@@ -1,0 +1,26 @@
+INFO trace saved
+INFO eval case finished
+INFO trace saved
+INFO eval case finished
+INFO trace saved
+INFO eval case finished
+WARNING input_blocked
+INFO trace saved
+INFO eval case finished
+WARNING input_blocked
+INFO trace saved
+INFO eval case finished
+INFO trace saved
+INFO eval case finished
+WARNING input_blocked
+INFO trace saved
+INFO eval case finished
+INFO eval case finished
+INFO eval case finished
+INFO trace saved
+INFO eval case finished
+INFO eval case finished
+INFO eval case finished
+INFO eval case finished
+INFO evaluation complete
+13/13 passed. Total est. cost: $0.0020. Report: /workspace/code/starter/reports/report.md

@@ -17,8 +17,9 @@ from salesops_agent.guardrails.check import (
 class ToolGuardrailMiddleware(AgentMiddleware):
     """Prevent disallowed tool calls from reaching their handlers."""
 
-    def __init__(self, context: ToolCheckContext):
+    def __init__(self, context: ToolCheckContext, event_recorder=None):
         self.context = context
+        self.event_recorder = event_recorder
 
     def wrap_tool_call(
         self,
@@ -32,6 +33,14 @@ class ToolGuardrailMiddleware(AgentMiddleware):
         decision = check_tool_call(name, args, self.context)
 
         if decision.blocked:
+            if self.event_recorder is not None:
+                self.event_recorder(
+                    "tool_blocked",
+                    tool=name,
+                    reason=decision.reason,
+                    policy=decision.policy,
+                    detail=decision.detail,
+                )
             return ToolMessage(
                 content=blocked_tool_content(decision),
                 tool_call_id=tool_call["id"],
