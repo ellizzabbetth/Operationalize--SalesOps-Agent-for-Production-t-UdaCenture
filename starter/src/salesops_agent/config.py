@@ -129,7 +129,7 @@ def load_settings(root: Path | None = None) -> Settings:
     agent = _require(raw, "agent", "top level")
     prompt = _require(agent, "prompt", "agent")
     model = _require(raw, "model", "top level")
-    provider = _require(model, "provider", "model")
+    provider = os.environ.get("SALESOPS_MODEL_PROVIDER") or _require(model, "provider", "model")
     providers = _require(raw, "providers", "top level")
     if provider not in providers:
         raise ConfigError(f"agent.yaml: model.provider '{provider}' has no entry under providers")
