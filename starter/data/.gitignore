@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Secrets
+.env
+
+# Notebook
+.ipynb_checkpoints/
+
+# Runtime artifacts (directories are kept via .gitkeep)
+logs/*
+traces/*
+reports/*
+!logs/.gitkeep
+!traces/.gitkeep
+!reports/.gitkeep
+
+# Mutable data written by the agent
+data/email_outbox.json

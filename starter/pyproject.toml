@@ -1,0 +1,31 @@
+[project]
+name = "salesops-agent"
+version = "0.1.0"
+description = "UdaCenture SalesOps agent: a reproducible, evaluated, observable LangGraph/LangChain application."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "langchain>=1.0,<2",
+    "langchain-openai>=1.0,<2",
+    "langgraph>=1.0,<2",
+    "pandas>=3.1.2",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0.4",
+]
+
+[project.scripts]
+salesops = "salesops_agent.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/salesops_agent"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

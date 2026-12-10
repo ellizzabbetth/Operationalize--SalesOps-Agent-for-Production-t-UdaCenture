@@ -1,0 +1,17 @@
+# Limits and approved data for agent-written CRM analysis.
+
+datasets:
+  - accounts
+  - opportunities
+  - activities
+  - support_tickets
+  - product_usage
+  - contacts
+
+timeout_seconds: 5
+cpu_seconds: 3
+memory_mb: 512
+max_code_chars: 10000
+max_ast_nodes: 2000
+max_output_chars: 20000
+max_result_chars: 20000
